@@ -1,0 +1,55 @@
+# One command to start everything for ANYONE who clones the repo (nothing pre-configured):
+#   docker compose up            (or: docker compose up --build --wait)
+# Requires Docker installed + internet on first run (pull images + model once).
+# Pulls FastAPI/uvicorn + Ollama + model `llama3.2:3b`, starts Ollama + Uvicorn + FastAPI.
+# If already pulled / volume `ollama_models` exists, it just starts services.
+# No database, no extra services, no secrets. Future services will be added later.
+
+services:
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: llama3.2:3b
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ollama-model:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
+  # Pulls the model once on first start; exits when done. If already present, it's a no-op.
+  ollama-model:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ollama_models:/root/.ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "llama3.2:3b"]
+    restart: "no"
+
+volumes:
+  ollama_models:
