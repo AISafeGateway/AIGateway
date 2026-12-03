@@ -1,17 +1,17 @@
-# docksteps.md — Docker + AI (AI Firewall)
+# docksteps.md — Docker (AI Firewall gateway)
 
-**Branch:** `feat/docker-one-command-startup` (not `main`; `main` untouched; no `git` run).
+**Branch:** `feat/docker` (not `main`; `main` untouched; no `git` run).
 **One command to start everything:** `docker compose up` (recommended `docker compose up --build --wait`).
-**AI:** FastAPI `gateway` + **uvicorn** + **Ollama `llama3.2:3b`**; `POST /v1/chat/completions`; `GET /health`. **No DB, no secrets.**
+**Scope:** FastAPI `gateway` + **uvicorn**, installing `gateway/requirements.txt` inside the image.
+**No Ollama**, no database, no extra services, no secrets. Future services will be added later.
 
 ## Requirements (first run)
 
-- **Docker Desktop installed + running.** If `docker info` says *paused* / *cannot connect*: open Docker Desktop or `docker desktop restart`.
-- **Internet on first run** (pull images `python`, `ollama/ollama`; `pip install -r requirements.txt`; `ollama pull llama3.2:3b`, ~2 GB + ~3.3 GB). If already pulled / volume `aigateway_ollama_models` exists, it **just starts services**.
-- **Code committed/pushed** to the branch/`main`. These are user-run commands; nothing here runs `git`.
+- **Docker Desktop installed + running.** If `docker info` says *paused* / *cannot connect*: open Docker Desktop or run `docker desktop restart`.
+- **Internet on first run** (pull the `python:3.12-slim` image and `pip install -r requirements.txt`). Once the image is built, `docker compose up` just starts the container.
+- **Code committed/pushed** to the branch. These are user-run commands; nothing here runs `git`.
 - **Nothing pre-configured** on the professor's machine beyond Docker + internet.
-- **PowerShell:** use **`curl.exe`**, not `curl` (`curl` = `Invoke-WebRequest`); escape `"` as `\"` in `-d`, or use `-d @file.json`; `Invoke-WebRequest` can fail in **non-interactive** shells; **Git Bash / PowerShell 7** need no escaping. No **secrets**.
-- **Not guaranteed offline** before images + model are downloaded once; not verified on a clean third-party machine.
+- **PowerShell:** use **`curl.exe`**, not `curl` (`curl` = `Invoke-WebRequest`).
 
 ## Commands (PowerShell)
 
@@ -22,21 +22,19 @@
 | `docker info` | Check **daemon** is alive; server version, resources; shows paused/cannot connect. |
 | `docker version` | **Client** + **server** versions. |
 | `docker desktop status` | Docker Desktop engine status. |
-| `docker desktop restart` | Restart Docker Desktop / engine; can **unpause** (no `unpause` cmd). |
+| `docker desktop restart` | Restart Docker Desktop / engine; can **unpause**. |
 | `docker compose config` | Validate `docker-compose.yml`. |
-| `docker compose pull` | Pull/update images. |
 | `docker compose build` | Build `gateway` image without starting. |
-| `docker compose up` | **One command**: build `gateway`, pull `ollama/ollama`, start **Ollama + `llama3.2:3b` + Uvicorn + FastAPI**, install `requirements.txt`, `ollama pull llama3.2:3b`, persistent volume. |
+| `docker compose up` | **One command**: build `gateway`, install `requirements.txt`, start **Uvicorn + FastAPI**. |
 | `docker compose up --build` | Same + **rebuild** `gateway`. |
-| `docker compose up --build --wait` | Rebuild + **wait until `healthy`** + `ollama-model` completed (recommended first run). |
-| `docker compose ps` | Status of `gateway`, `ollama`, `ollama-model`; ports; `healthy`. |
-| `docker compose logs -f` | Follow logs (`... logs -f gateway`, `... ollama`, `... ollama-model`). |
-| `docker compose restart` | Restart services. |
-| `docker compose exec ollama ollama list` | List models (`llama3.2:3b`). |
-| `docker compose down` | Stop + remove containers + network. **Model persists** in `aigateway_ollama_models`. |
-| `docker compose down -v` | Stop + remove **volumes** (model would be re-pulled). |
+| `docker compose up --build --wait` | Rebuild + **wait until `gateway` is `healthy`** (recommended first run). |
+| `docker compose ps` | Status of `gateway`; ports; `healthy`. |
+| `docker compose logs -f` | Follow logs (`... logs -f gateway`). |
+| `docker compose restart` | Restart the service. |
+| `docker compose down` | Stop + remove container + network. |
+| `docker compose down -v` | Stop + remove **volumes** (none are used today). |
 
-## Talk to the AI (inside Docker)
+## Verify it works
 
 ### Health — FastAPI `gateway` (`localhost:8000`)
 
@@ -51,41 +49,7 @@ curl.exe -sS http://localhost:8000/health
 | `http://localhost:8000/health` | **FastAPI `GET /health`.** |
 | Returns | `{"status":"ok"}`. |
 
-### Ask the model — OpenAI-compatible `POST /v1/chat/completions`
-
-```powershell
-curl.exe -sS -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d '{\"model\":\"llama3.2:3b\",\"messages\":[{\"role\":\"user\",\"content\":\"Hola\"}]}'
-```
-
-| Part | What it does |
-|---|---|
-| `curl.exe` | Real curl; **use `\"` for `"` in PowerShell**. |
-| `-X POST` | HTTP POST. |
-| `http://localhost:8000/v1/chat/completions` | **Your FastAPI app `gateway`, NOT Ollama directly.** |
-| `-H "Content-Type: application/json"` | JSON content-type header. |
-| `-d '{...}'` | Body. |
-| `model` | `"llama3.2:3b"`. |
-| `messages` | `[{"role":"user","content":"Hola"}]`; **must not be `[]`.** |
-| Response | **OpenAI-compatible**: `{"choices":[{"message":{"content":...}}], "model":"llama3.2:3b", ...}` (**`llama3.2:3b` answers**; verified). |
-
-**Alternative (no escaping):** save body to `cuerpo.json`, then
-```powershell
-curl.exe -sS -X POST http://localhost:8000/v1/chat/completions -H "Content-Type: application/json" -d @cuerpo.json
-```
-`-d @file` reads JSON from a file. **`curl.exe ... -d @-`** reads stdin. (Not `Invoke-WebRequest`.)
-
-### Ollama directly (optional, no FastAPI) — `localhost:11434`
-
-```powershell
-curl.exe -sS http://localhost:11434/api/version
-curl.exe -sS -X POST http://localhost:11434/v1/chat/completions -H "Content-Type: application/json" -d '{\"model\":\"llama3.2:3b\",\"messages\":[{\"role\":\"user\",\"content\":\"Hola\"}]}'
-```
-
-| Part | What it does |
-|---|---|
-| `http://localhost:11434/api/version` | Ollama version. |
-| `http://localhost:11434/v1/chat/completions` | Ollama **OpenAI-compatible** (not via FastAPI). |
-| In-app | Use `http://localhost:8000/...` (your API); Ollama is `http://ollama:11434` **inside** compose. |
+> **Note:** `POST /v1/chat/completions` exists in `main.py` but proxies to Ollama. This Docker setup does **not** start Ollama, so that endpoint returns `502` until an LLM backend is added. `main.py` is intentionally left unchanged.
 
 ## Common gotchas
 
@@ -95,20 +59,19 @@ curl.exe -sS -X POST http://localhost:11434/v1/chat/completions -H "Content-Type
 | `cannot connect to the Docker daemon` / `npipe:////./pipe/dockerDesktopLinuxEngine` | Docker Desktop not running; open it; `docker info`; `docker desktop restart`. |
 | `Docker Desktop is manually paused` | Unpause (Whale menu/Dashboard) or `docker desktop restart`. |
 | `no configuration file provided: not found` | Not in repo; `Set-Location C:\ruta\AIGateway`. |
-| `condition service_completed_successfully of service ollama-model not met` | `ollama pull llama3.2:3b` not finished; wait; check `docker compose logs ollama-model`; use `docker compose up --wait`. |
-| `messages [] is too short` / `invalid character 'm'...` | **PowerShell quoting**; escape `\"`, use `@file`, or Git Bash/PS7. |
-| `Process finished with exit code 0` (`python main.py`) | `main.py` only defines `app`; **run `uvicorn app.main:app`** (or `docker compose up`). |
-| `proxy not implemented yet` | Old skeleton; current app proxies to Ollama. |
+| `Bind for 0.0.0.0:8000 failed: port is already allocated` | Port 8000 in use; stop the other process or change the host port in `docker-compose.yml`. |
+| Changes to `gateway/` don't appear | Rebuild: `docker compose up --build`. |
+| `502` on `/v1/chat/completions` | No Ollama/LLM backend; out of scope for this Docker setup. |
 
 ## Stop
 
 ```powershell
 docker compose down          # stop
-docker compose down -v       # stop + remove volumes (re-pull model)
+docker compose down -v       # stop + remove volumes (none today)
 ```
 
 ## Status notes (honest)
 
-- **Nothing in `main`.** Everything on **`feat/docker-one-command-startup`**. **No `git` run.**
+- **Nothing in `main`.** Everything on **`feat/docker`**. **No `git` run** by this guide.
 - **No PDF generated** (no PDF tool); this is **`.md`**; convert to PDF yourself if needed.
-- `docker compose up --build --wait`, model `llama3.2:3b`, Ollama `11434`, FastAPI `8000`, proxy `/v1/chat/completions`, `/health` **verified in a local test**; **professor/clean-machine + offline not verified**; **internet + Docker + first-time pull required**.
+- `docker compose up --build --wait` starts FastAPI + uvicorn on port `8000`; `GET /health` **verified in a local test**; **professor/clean-machine + offline not verified**; **internet + Docker required on first run**.
