@@ -24,6 +24,9 @@ else:
         model: str
         messages: list[PromptMessage]
 
+        class Config:
+            extra = "allow"
+
     @app.get("/health")
     def health():
         return {"status": "ok"}
