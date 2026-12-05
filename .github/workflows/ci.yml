@@ -31,6 +31,7 @@ jobs:
         env:
           MODEL: test-model
           OLLAMA_URL: http://localhost:11434
+          PYTHONPATH: /home/runner/work/AIGateway/AIGateway
         run: pytest tests/ -v
 
       # Optional: lint, type-check, security (enable when tools are added)
