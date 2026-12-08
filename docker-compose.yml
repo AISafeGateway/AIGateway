@@ -1,0 +1,33 @@
+# One command to start the gateway (nothing pre-configured):
+#   docker compose up            (or: docker compose up --build --wait)
+# Requires Docker installed + internet on first run (build image + install requirements.txt).
+# Builds the FastAPI/uvicorn image, installs gateway/app/requirements.txt and starts Uvicorn.
+# No database, no extra services, no secrets.
+#
+# The gateway needs MODEL and OLLAMA_URL (see gateway/app/main.py). They are passed as
+# environment variables here, so a clean clone works without a local .env file.
+# By default it calls Ollama running on your machine (host.docker.internal).
+# If Ollama runs on the host, start it listening on 0.0.0.0:11434:
+#   setx OLLAMA_HOST 0.0.0.0:11434   (then restart Ollama)
+# Future services (database, Qdrant, Ollama) will be added later.
+
+services:
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL: ${MODEL:-llama3.2:3b}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      # Allows the container to reach Ollama on the host (also on Linux).
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
