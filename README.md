@@ -3,7 +3,8 @@
 A security gateway for applications that use large language models (LLMs).
 
 > **Status: under development.** Final project (TFG) of the Higher Vocational Diploma in Multiplatform Application Development (DAM).  
-> **Current: v0.1 Core Gateway + Docker implemented** — OpenAI-compatible proxy, health check, validation, error handling, test suite, CI/CD, containerized deployment.
+> **Current: v0.0.1 Gateway Skeleton implemented** — OpenAI-compatible proxy, health check, validation, error handling, test suite, CI/CD, containerized deployment.  
+> **v0.1 (MVP complete) in progress** — see roadmap below.
 
 ## What is it?
 
@@ -21,27 +22,39 @@ Companies are adopting AI assistants, and with them come the risks listed in the
 - Agents performing unauthorized actions.
 - Lack of traceability.
 
-## Current Implementation (v0.1 Core)
+## Current Implementation (v0.0.1 — Gateway Skeleton)
 
 ✅ **Implemented in this repository:**
 
-| Component | Description |
-|-----------|-------------|
-| **Gateway proxy** | OpenAI-compatible `POST /v1/chat/completions` → forwards to Ollama |
-| **Health check** | `GET /health` returns `{"status": "ok"}` |
-| **Request validation** | Pydantic models (`PromptMessage`, `PromptModel`) with `extra="allow"` for forward-compatibility |
-| **Environment config** | `MODEL` and `OLLAMA_URL` via `.env`, fail-fast startup validation |
-| **Error handling** | 503 (connection), 504 (timeout), 502 (upstream/404) with semantic messages |
-| **Test suite** | 14 tests: health, config, validation (422), proxy (success, 503, 504, 502, 404, extra fields) |
-| **CI/CD** | GitHub Actions runs pytest on every PR and push to `main` |
-| **Docker** | `Dockerfile`, `docker-compose.yml`, multi-platform guide (Linux/Windows/macOS) |
-| **Technical decisions** | Documented in `docs/decisions/` (visual style, palette, accessibility) |
+| Component               | Description                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| **Gateway proxy**       | OpenAI-compatible `POST /v1/chat/completions` → forwards to Ollama                              |
+| **Health check**        | `GET /health` returns `{"status": "ok"}`                                                        |
+| **Request validation**  | Pydantic models (`PromptMessage`, `PromptModel`) with `extra="allow"` for forward-compatibility |
+| **Environment config**  | `MODEL` and `OLLAMA_URL` via `.env`, fail-fast startup validation                               |
+| **Error handling**      | 503 (connection), 504 (timeout), 502 (upstream/404) with semantic messages                      |
+| **Test suite**          | 14 tests: health, config, validation (422), proxy (success, 503, 504, 502, 404, extra fields)   |
+| **CI/CD**               | GitHub Actions runs pytest on every PR and push to `main`                                       |
+| **Docker**              | `Dockerfile`, `docker-compose.yml`, multi-platform guide (Linux/Windows/macOS)                  |
+| **Technical decisions** | Documented in `docs/decisions/` (visual style, palette, accessibility)                          |
 
-🚧 **Planned (roadmap):**
+🚧 **In progress (v0.1 — MVP):**
+
+| Component | Status |
+|-----------|--------|
+| Block response contract (allow/mask/block) | Pending |
+| Rules layer (detection rules) | Pending |
+| Sensitive data layer (PII masking) | Pending |
+| Event logging (DynamoDB Local) | Pending |
+| Dataset & metrics script (red teaming) | Pending |
+| Minimal chat with ON/OFF firewall switch | Pending |
+
+## Roadmap
 
 | Version | Content | Status |
 |---------|---------|--------|
-| v0.1 (MVP) | Gateway core, proxy, validation, errors, tests, CI, Docker | **Done** |
+| v0.0.1 | Gateway skeleton: proxy, health, validation, errors, tests, CI, Docker | **Done** |
+| v0.1 (MVP) | Block contract, rules layer, sensitive data layer, event logging, metrics, minimal chat | In progress |
 | v0.2 | Output filter and risk score | Pending |
 | v0.3 | RAG with role-based permissions | Pending |
 | v0.4 | AI classifier for prompt injection | Pending |
